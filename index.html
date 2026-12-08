@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROBLOX RARE ACCOUNT FINDER AI</title>
+<style>
+:root{--bg:#07060d;--panel:#100e1c;--line:#2a2545;--tx:#e8e6f5;--mut:#8c88aa;--pu:#8b5cf6;--bl:#3b82f6;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif;padding:14px;max-width:1100px;margin-inline:auto}
+h1{font-size:1.25rem;margin:0 0 2px;letter-spacing:.02em;background:linear-gradient(90deg,var(--pu),var(--bl));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:.85rem;margin:0 0 14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.apis{display:flex;gap:8px;flex-wrap:wrap;font-size:.8rem;margin-bottom:12px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--mut)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#181530;color:var(--tx);border-radius:8px;padding:9px 12px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+button.sel{border-color:var(--pu);background:#241c4a}
+button.go{background:linear-gradient(90deg,var(--pu),var(--bl));border:0;font-weight:700;padding:11px 16px;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.bar{height:10px;background:#1a1730;border-radius:99px;overflow:hidden;margin:12px 0}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pu),var(--bl));transition:width .3s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:#0c0a17;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:1.2rem}.stat span{color:var(--mut);font-size:.75rem}
+label{display:flex;flex-direction:column;font-size:.78rem;color:var(--mut);gap:3px}
+input,select{font:inherit;background:#0c0a17;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.head{display:flex;gap:10px;align-items:center}
+.head img,.ph{width:64px;height:64px;border-radius:10px;background:#1a1730;flex:none}
+.head h3{margin:0;font-size:1rem;word-break:break-all}.head small{color:var(--mut)}
+.score{margin-left:auto;text-align:center;font-weight:800;font-size:1.3rem;color:var(--pu)}.score small{display:block;font-size:.6rem;font-weight:400}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:10px 0;font-size:.82rem}
+dt{color:var(--mut)}dd{margin:0;text-align:right}dd.na{color:var(--warn)}
+.bio{font-size:.8rem;color:var(--mut);max-height:3.2em;overflow:hidden}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:.7rem;border:1px solid var(--pu);color:#c4b5fd;border-radius:6px;padding:1px 6px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.acts button,.acts a{font-size:.75rem;padding:8px 4px;text-align:center}
+.acts a{color:var(--tx);text-decoration:none;border:1px solid var(--line);background:#181530;border-radius:8px}
+.msg{padding:10px;border-radius:8px;border:1px solid var(--warn);color:var(--warn);font-size:.85rem;margin-bottom:10px}
+.msg.err{border-color:var(--bad);color:var(--bad)}
+details{font-size:.82rem;color:var(--mut)}summary{cursor:pointer;color:var(--tx)}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--pu);border-radius:12px;max-width:440px;width:92%}
+dialog::backdrop{background:#000a}
+.pg{display:flex;gap:8px;justify-content:center;align-items:center;margin:14px 0}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+</head>
+<body>
+<h1>ROBLOX RARE ACCOUNT FINDER AI</h1>
+<p class="sub">Busca automática de contas criadas até 2016. Só dados reais das APIs; o que faltar aparece como “Indisponível”.</p>
+
+<div class="apis" id="apis"><span class="pill">Verificando backend…</span></div>
+<div id="alerts"></div>
+
+<section class="panel">
+  <div class="row" id="batches" role="group" aria-label="Tamanho do lote">
+    <button data-n="100" class="sel">100 candidatos</button>
+    <button data-n="500">500</button>
+    <button data-n="1000">1.000</button>
+    <button class="go" id="start">START AUTOMATIC SEARCH</button>
+    <button id="stop" disabled>Parar</button>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+  <div id="phase" class="sub" style="margin:0 0 10px">Parado.</div>
+  <div class="stats">
+    <div class="stat"><b id="sGen">0</b><span>Candidatos gerados</span></div>
+    <div class="stat"><b id="sVer">0</b><span>Verificados</span></div>
+    <div class="stat"><b id="sFound">0</b><span>Contas encontradas</span></div>
+    <div class="stat"><b id="sOld">0</b><span>Antigas aprovadas</span></div>
+    <div class="stat"><b id="sLim">0</b><span>Com Limiteds</span></div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="filters">
+    <label>Ano mínimo<input type="number" id="fMinY" value="2006" min="2006" max="2016"></label>
+    <label>Ano máximo<input type="number" id="fMaxY" value="2016" min="2006" max="2016"></label>
+    <label>Tamanho do username<select id="fLen"><option value="">Qualquer</option><option value="5">Curto (até 5)</option><option value="8">Médio (até 8)</option></select></label>
+    <label>RAP mínimo<input type="number" id="fRap" value="0" min="0"></label>
+    <label>OG Score mínimo<input type="number" id="fScore" value="0" min="0" max="100"></label>
+    <label>Ordenar por<select id="fSort"><option value="oldest">Mais antigas</option><option value="rap">Maior RAP</option><option value="score">Maior OG Score</option><option value="shortest">Usernames mais curtos</option></select></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;align-self:end"><input type="checkbox" id="fLim" style="width:auto">Apenas com Limiteds</label>
+  </div>
+  <div class="row" style="margin-top:10px"><button id="apply" class="sel">Aplicar filtros</button><span id="total" class="sub" style="margin:0"></span></div>
+</section>
+
+<div class="cards" id="cards"></div>
+<div class="pg"><button id="prev">Anterior</button><span id="pageInfo">1</span><button id="next">Próxima</button></div>
+
+<section class="panel">
+<details><summary>Como o OG Score é calculado</summary>
+<p>Pontuação de 0 a 100 criada por este projeto. <b>Não é oficial do Roblox.</b> Cada card mostra o detalhamento em “Analisar conta”.</p>
+<ul>
+<li>Antiguidade da conta (quanto menor o ID, maior a nota).</li>
+<li>Comprimento e simplicidade do username.</li>
+<li>Quantidade de Limiteds (só se o inventário for público).</li>
+<li>RAP (dado do Rolimon's, quando disponível).</li>
+</ul>
+<p>RAP é preço médio de revenda, não Robux gasto originalmente. A busca varre IDs até o corte de 2016 e não encontra todas as contas existentes: contas banidas, deletadas ou fora do lote não aparecem.</p>
+</details>
+</section>
+
+<dialog id="dlg"><div id="dlgBody"></div><div class="row" style="margin-top:12px"><button id="dlgClose">Fechar</button></div></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const NA='Indisponível';
+let batch=100,job=null,timer=null,page=1,pageSize=24,lastTotal=0;
+
+// Escapa texto vindo da API para nunca virar HTML.
+function esc(v){const d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML}
+function val(v,fmt){return v==null?`<dd class="na">${NA}</dd>`:`<dd>${esc(fmt?fmt(v):v)}</dd>`}
+const num=n=>Number(n).toLocaleString('pt-BR');
+function safeImg(u){try{const x=new URL(u);return x.protocol==='https:'&&x.hostname.endsWith('rbxcdn.com')?x.href:''}catch{return''}}
+
+async function api(path,opts){
+  const r=await fetch(path,opts);
+  if(!r.ok){const t=await r.json().catch(()=>({}));throw new Error(t.error||('HTTP '+r.status))}
+  return r.json();
+}
+function alertMsg(t,err){$('#alerts').innerHTML=t?`<div class="msg ${err?'err':''}">${esc(t)}</div>`:''}
+
+async function status(){
+  try{
+    const s=await api('/api/status');
+    const p=(n,o)=>`<span class="pill ${o?.ok?'ok':'bad'}">${n}: ${o?.ok?'ok':esc(o?.reason||'indisponível')}</span>`;
+    $('#apis').innerHTML=p('Roblox',s.roblox)+p("Rolimon's",s.rolimons)+(s.cutoffId?`<span class="pill">Corte 2016: ID ${num(s.cutoffId)}</span>`:'');
+    alertMsg(s.rolimons&&!s.rolimons.ok?"Rolimon's indisponível. Continuo com os dados do Roblox; RAP e valor aparecem como Indisponível.":'');
+  }catch(e){
+    $('#apis').innerHTML='<span class="pill bad">Backend offline</span>';
+    alertMsg('Não consegui falar com o backend. Confira se o Worker está publicado e se o D1 está ligado.',true);
+  }
+}
+
+document.querySelectorAll('#batches [data-n]').forEach(b=>b.onclick=()=>{
+  batch=+b.dataset.n;document.querySelectorAll('#batches [data-n]').forEach(x=>x.classList.toggle('sel',x===b));
+});
+
+let running=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+function render(t){
+  $('#sGen').textContent=num(t.gen);$('#sVer').textContent=num(t.ver);$('#sFound').textContent=num(t.found);
+  $('#sOld').textContent=num(t.old);$('#sLim').textContent=num(t.lim);
+  $('#fill').style.width=(t.gen?Math.min(100,t.ver/t.gen*100):0)+'%';
+}
+async function waitCutoff(){
+  for(let i=0;i<30&&running;i++){
+    const s=await api('/api/status');
+    if(s.cutoffId)return;
+    $('#phase').textContent='Calculando corte de 2016 (uma vez só)… '+(s.cutoffProgress||'');
+    await sleep(500);
+  }
+  if(running)throw new Error('Não consegui calcular o corte de 2016. Tente de novo.');
+}
+async function enrichOne(id){
+  for(let tryN=0;tryN<2;tryN++){
+    try{return await post('/api/enrich/'+id)}
+    catch(e){
+      if(/rate/.test(e.message)&&tryN===0){alertMsg('Roblox limitou as requisições. Pausando 8 segundos.');await sleep(8000);continue}
+      alertMsg('Conta '+id+': '+e.message);return null;
+    }
+  }
+  return null;
+}
+$('#stop').onclick=()=>{running=false};
+$('#start').onclick=async()=>{
+  running=true;$('#start').disabled=true;$('#stop').disabled=false;alertMsg('');
+  const t={gen:batch,ver:0,found:0,old:0,lim:0};render(t);
+  try{
+    await waitCutoff();
+    while(running&&t.ver<batch){
+      $('#phase').textContent='Varrendo IDs…';
+      const s=await post('/api/step',{count:Math.min(100,batch-t.ver)});
+      t.ver+=s.scanned;t.found+=s.existing;render(t);
+      let i=0;
+      for(const id of s.pending){
+        if(!running)break;
+        $('#phase').textContent='Analisando contas '+(++i)+'/'+s.pending.length+'…';
+        const a=await enrichOne(id);
+        if(a){if(a.approved)t.old++;if(a.limitedCount>0)t.lim++;render(t)}
+        await sleep(250);
+      }
+      load();
+      if(s.done){$('#phase').textContent='Varredura chegou ao fim do intervalo de 2016.';break}
+    }
+    if(!$('#phase').textContent.startsWith('Varredura chegou'))$('#phase').textContent=running?'Lote concluído.':'Parado.';
+  }catch(e){alertMsg('Busca interrompida: '+e.message,true);$('#phase').textContent='Erro.'}
+  running=false;$('#start').disabled=false;$('#stop').disabled=true;load();
+};
+
+function query(){
+  const q=new URLSearchParams({page,pageSize,sort:$('#fSort').value,minYear:$('#fMinY').value,maxYear:$('#fMaxY').value,minRap:$('#fRap').value,minScore:$('#fScore').value});
+  if($('#fLen').value)q.set('len',$('#fLen').value);
+  if($('#fLim').checked)q.set('onlyLimiteds','1');
+  return q;
+}
+
+async function load(){
+  try{
+    const r=await api('/api/accounts?'+query());
+    lastTotal=r.total;
+    $('#total').textContent=num(r.total)+' contas no banco';
+    $('#pageInfo').textContent=page+' / '+Math.max(1,Math.ceil(r.total/pageSize));
+    $('#cards').innerHTML=r.items.length?r.items.map(card).join(''):'<p class="sub">Nenhuma conta ainda. Inicie uma busca ou afrouxe os filtros.</p>';
+  }catch(e){alertMsg('Erro ao carregar contas: '+e.message,true)}
+}
+
+function card(a){
+  const img=safeImg(a.avatarUrl);
+  const yrs=a.createdAt?((Date.now()-new Date(a.createdAt))/31557600000).toFixed(1)+' anos':null;
+  const name=encodeURIComponent(a.username);
+  return `<article class="card">
+  <div class="head">${img?`<img src="${img}" alt="Avatar de ${esc(a.username)}" loading="lazy">`:'<div class="ph"></div>'}
+    <div><h3>${esc(a.username)}</h3><small>${a.displayName?esc(a.displayName):NA}</small></div>
+    <div class="score">${a.ogScore==null?'—':a.ogScore}<small>OG Score</small></div></div>
+  <div class="tags">${(a.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  <dl>
+    <dt>User ID</dt>${val(a.id)}
+    <dt>Criação</dt>${val(a.createdAt,v=>new Date(v).toLocaleDateString('pt-BR'))}
+    <dt>Idade</dt>${val(yrs)}
+    <dt>Seguidores</dt>${val(a.followers,num)}
+    <dt>Seguindo</dt>${val(a.following,num)}
+    <dt>RAP</dt>${val(a.rap,num)}
+    <dt>Valor estimado</dt>${val(a.value,num)}
+    <dt>Limiteds</dt>${val(a.limitedCount,num)}
+  </dl>
+  <div class="bio">${a.description?esc(a.description):'Bio: '+NA}</div>
+  ${a.summary?`<div class="bio">${esc(a.summary)}</div>`:''}
+  <div class="acts" style="margin-top:10px">
+    <a href="https://www.roblox.com/users/${encodeURIComponent(a.id)}/profile" target="_blank" rel="noopener noreferrer">VER PERFIL</a>
+    <button data-an="${esc(a.id)}">ANALISAR CONTA</button>
+    <a href="https://www.roblox.com/users/${encodeURIComponent(a.id)}/inventory" target="_blank" rel="noopener noreferrer">VER INVENTÁRIO</a>
+    <button data-cp="${esc(a.username)}">COPIAR USERNAME</button>
+  </div></article>`;
+}
+
+$('#cards').onclick=async e=>{
+  const cp=e.target.dataset.cp,an=e.target.dataset.an;
+  if(cp){try{await navigator.clipboard.writeText(cp);e.target.textContent='COPIADO'}catch{e.target.textContent='FALHOU'}setTimeout(()=>e.target.textContent='COPIAR USERNAME',1200)}
+  if(an){
+    try{
+      const a=await api('/api/accounts/'+encodeURIComponent(an));
+      const b=a.scoreBreakdown;
+      $('#dlgBody').innerHTML=`<h3 style="margin-top:0">${esc(a.username)} · OG Score ${a.ogScore==null?'—':a.ogScore}</h3>`+
+        (b?`<dl>${Object.entries(b).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v.points)} / ${esc(v.max)}${v.note?' · '+esc(v.note):''}</dd>`).join('')}</dl>`:`<p class="na">Detalhamento ${NA}.</p>`)+
+        `<p class="sub">Pontuação própria deste projeto, não oficial do Roblox. Dados faltantes não somam pontos.</p>`+
+        (a.dataNotes?`<p class="sub">${esc(a.dataNotes)}</p>`:'');
+      $('#dlg').showModal();
+    }catch(err){alertMsg('Erro ao analisar: '+err.message,true)}
+  }
+};
+$('#dlgClose').onclick=()=>$('#dlg').close();
+$('#apply').onclick=()=>{page=1;load()};
+$('#prev').onclick=()=>{if(page>1){page--;load()}};
+$('#next').onclick=()=>{if(page*pageSize<lastTotal){page++;load()}};
+
+status();load();setInterval(status,60000);
+</script>
+</body>
+</html>
