@@ -1,0 +1,9 @@
+{
+  "name": "roblox-rare-finder",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-01-01",
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "rare-finder", "database_id": "COLE_O_ID_DO_D1_AQUI" }
+  ]
+}
